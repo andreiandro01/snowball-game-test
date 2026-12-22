@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Snowball Battle</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+:root{--c:#5b7fb5}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;background:#14233f;color:#fff;font:600 18px system-ui,sans-serif}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.on{display:flex}
+h1{margin:0;font-size:32px;line-height:1.1}
+p{margin:0;color:#c3d3ec;max-width:32ch;line-height:1.4;font-weight:500}
+input{-webkit-user-select:text;user-select:text;font:600 22px system-ui;padding:14px;width:min(300px,80vw);border-radius:12px;border:0;text-align:center;background:#fff;color:#14233f}
+button{font:700 20px system-ui;padding:16px 28px;min-width:200px;border:0;border-radius:12px;background:#fff;color:#14233f}
+button:active{transform:scale(.97)}
+button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
+#diag{font-size:14px;min-height:1.4em}
+#who{padding:8px 20px;border-radius:99px;background:var(--c);color:#14233f}
+#game{touch-action:none;display:none;background:var(--c)}
+#game.on{display:block;padding:0}
+.half{position:absolute;top:0;bottom:0;width:50%;touch-action:none}
+#L{left:0;background:#14233f}#R{right:0;background:#1d3157}
+.hint{position:absolute;left:0;right:0;bottom:12%;pointer-events:none;color:#c3d3ec;font-size:16px}
+.base,.nub{position:absolute;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none}
+.base{width:140px;height:140px;border:3px solid #ffffff55}
+.nub{width:64px;height:64px;background:var(--c)}#R .nub{background:#fff}
+#hud{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:0 max(18px,env(safe-area-inset-left));pointer-events:none;font-size:24px}
+#ko{position:absolute;inset:0;z-index:3;background:#dcebffee;color:#14233f;display:none;align-items:center;justify-content:center;font-size:28px;pointer-events:none;padding:20px;text-align:center}
+#flash{position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
+#net{position:absolute;z-index:9;left:0;right:0;bottom:0;background:#b3261e;padding:8px;text-align:center;font-size:15px;display:none}
+</style></head><body>
+<form id="join" class="screen on"><h1>Snowball Battle</h1>
+<input id="name" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Your name"><input id="room" maxlength="5" placeholder="Code on the TV" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button>Join</button></form>
+<div id="lobby" class="screen"><div id="who"></div><h1 id="title">You're in!</h1><p id="sub"></p>
+<button id="start">Start battle</button><button id="bots" class="alt"></button><p id="diag"></p></div>
+<div id="game" class="screen"><div id="hud"><span id="hp"></span><span id="ammo"></span></div>
+<div id="L" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Move</div></div>
+<div id="R" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Drag to aim, let go to throw</div></div>
+<div id="ko">You're a snowman!<br>Back in a moment</div></div>
+<div id="flash"></div><div id="net"></div>
+<script src="peerjs.min.js"></script><script src="config.js"></script><script src="net.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=['#ff6b6b','#4dd4ac','#ffd166','#c792ff','#ff9f45','#6ec6ff','#ff8fd0','#b5e655'];
+let mem={};
+const store={get(k){try{return localStorage.getItem(k)}catch{return mem[k]}},set(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch{}}};
+let token=store.get('sb-token');
+if(!token){token=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('sb-token',token)}
+$('name').value=store.get('sb-name')||'';
+const inLink=new URLSearchParams(location.search).get('room');if(inLink){$('room').value=inLink;$('room').style.display='none'}
+const room=()=>$('room').value.trim().toUpperCase();
+let ws,joined=false,stop=false,phase='lobby',lastHp=3;
+function show(id){for(const s of ['join','lobby','game'])$(s).classList.toggle('on',s===id)}
+function net(t){$('net').textContent=t||'';$('net').style.display=t?'block':'none'}
+const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
+function connect(){
+  const s=ws=new PhoneSocket(room());s.onstats=t=>$('diag').textContent=t;
+  s.onopen=()=>s.send(JSON.stringify({t:'join',token,name:$('name').value}));
+  s.onmessage=e=>{if(s===ws)handle(JSON.parse(e.data))};
+  s.onclose=()=>{if(s!==ws||stop)return;joined=false;$('diag').textContent='';net(s.reason||'Reconnecting...');setTimeout(()=>{if(s===ws&&!stop)connect()},1500)};
+}
+function handle(m){
+  if(m.t==='joined'){joined=true;net(m.tv?'':'Waiting for the TV screen...');
+    document.documentElement.style.setProperty('--c',COLORS[m.slot]);$('who').textContent=$('name').value.trim()||'Player';if(phase!=='play')show('lobby')}
+  else if(m.t==='full'){stop=true;ws.close();joined=false;show('join');net('The arena is full (8 players).')}
+  else if(m.t==='replaced'){stop=true;net('You joined from another tab.')}
+  else if(m.t==='notv')net('The TV screen is closed.');
+  else if(m.t==='st')state(m);
+}
+function state(m){
+  net('');
+  if(m.phase!==phase){sticks.forEach(s=>s.reset())}
+  phase=m.phase;
+  if(phase==='play'){
+    show('game');
+    $('hp').textContent='❤️'.repeat(Math.max(0,m.hp));$('ammo').textContent='⚪'.repeat(m.ammo);
+    $('ko').style.display=m.ko?'flex':'none';
+    if(m.hp<lastHp){$('flash').animate([{opacity:.9},{opacity:0}],350);navigator.vibrate&&navigator.vibrate(m.ko?[80,40,160]:70)}
+    if(m.ko&&lastHp>0)sticks[1].reset();
+    lastHp=m.hp;
+  }else{
+    lastHp=3;show('lobby');
+    $('title').textContent=m.title||"You're in!";
+    $('sub').textContent=m.sub||'Check the TV. Anyone can start when everybody has joined.';
+    $('start').textContent=m.title?'Play again':'Start battle';
+    $('bots').textContent='Fill with bots: '+(m.bots?'on':'off');
+  }
+}
+$('join').onsubmit=e=>{e.preventDefault();if(!room()){net('Type the code shown on the TV.');return}store.set('sb-name',$('name').value);$('name').blur();stop=false;net('Connecting...');
+  if(document.documentElement.requestFullscreen&&matchMedia('(pointer:coarse)').matches)document.documentElement.requestFullscreen().catch(()=>{});
+  if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
+  if(ws){const o=ws;ws=null;o.close()}connect()};
+$('start').onclick=()=>send({t:'start'});
+$('bots').onclick=()=>send({t:'bots'});
+// Floating stick: appears wherever the thumb lands, so nobody has to look down.
+function stick(el,onEnd){
+  const base=el.querySelector('.base'),nub=el.querySelector('.nub'),R=62;let id=null,ox,oy;
+  const s={x:0,y:0,on:false,reset(){id=null;s.x=s.y=0;s.on=false;base.style.display=nub.style.display='none'}};
+  const put=(n,x,y)=>{n.style.left=x+'px';n.style.top=y+'px';n.style.display='block'};
+  const pos=e=>{const r=el.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{el.setPointerCapture(id)}catch{}
+    [ox,oy]=pos(e);s.on=true;put(base,ox,oy);put(nub,ox,oy);el.querySelector('.hint').style.display='none'});
+  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const[x,y]=pos(e);let dx=x-ox,dy=y-oy;const d=Math.hypot(dx,dy);
+    if(d>R){dx*=R/d;dy*=R/d}s.x=dx/R;s.y=dy/R;put(nub,ox+dx,oy+dy)});
+  el.addEventListener('pointerup',e=>{if(e.pointerId!==id)return;const x=s.x,y=s.y;s.reset();onEnd&&onEnd(x,y)});
+  el.addEventListener('pointercancel',e=>{if(e.pointerId===id)s.reset()});
+  return s;
+}
+const r2=n=>Math.round(n*100)/100;
+const sticks=[stick($('L')),stick($('R'),(x,y)=>send({t:'throw',x:r2(x),y:r2(y)}))];
+let last='';
+setInterval(()=>{if(!joined||phase!=='play')return;const[a,b]=sticks;
+  const m=JSON.stringify({t:'in',mx:r2(a.x),my:r2(a.y),ax:r2(b.x),ay:r2(b.y)});
+  if(m!==last){last=m;if(ws&&ws.readyState===1)ws.send(m)}},33);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sticks.forEach(s=>s.reset());send({t:'in',mx:0,my:0,ax:0,ay:0});last=''}});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()},{passive:false});
+</script></body></html>
