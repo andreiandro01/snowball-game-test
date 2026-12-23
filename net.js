@@ -17,7 +17,11 @@ class HostSocket {
     const abc = 'BCDFGHJKLMNPQRSTVWXZ';  // no vowels, so no accidental words
     return Array.from(crypto.getRandomValues(new Uint32Array(5)), n => abc[n % abc.length]).join('');
   }
+  close() {                            // leave the room for good
+    this.closed = true; this.readyState = 3; this.onmessage = null; this.peer.destroy();
+  }
   open(code, retries) {
+    if (this.closed) return;           // a retry that was still waiting
     const peer = this.peer = new Peer(PREFIX + code, window.PEER_OPTIONS);
     peer.on('open', () => { try { sessionStorage.setItem('sb-room', code); } catch {} this.onroom(code); });
     peer.on('connection', c => this.accept(c));
