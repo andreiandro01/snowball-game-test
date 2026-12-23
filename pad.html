@@ -31,6 +31,32 @@ button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
 #act{position:absolute;z-index:2;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:128px;height:128px;border-radius:50%;
   background:var(--t);color:#fff;border:4px solid #ffffffaa;display:none;align-items:center;justify-content:center;font-size:20px;touch-action:none;box-shadow:0 4px 16px #0006}
 #act.down{transform:translateX(-50%) scale(.9);filter:brightness(1.25)}
+.mbtn{position:absolute;z-index:2;display:none;border-radius:50%;border:4px solid #ffffffaa;color:#fff;min-width:0;padding:0;box-shadow:0 4px 16px #0006;touch-action:none}
+#fire{left:calc(75% - 90px);top:22%;width:112px;height:112px;background:#d9480f;font-size:22px}
+#fire:disabled{background:#56637f;font-size:17px;opacity:.85}
+#leave{left:50%;transform:translateX(-50%);top:max(48px,env(safe-area-inset-top));width:auto;height:auto;border-radius:12px;padding:12px 18px;background:#2a4068;font-size:16px}
+#game.mortar .mbtn{display:block}
+#game.mortar #R .hint{display:none}
+#aim{position:absolute;z-index:1;top:10px;bottom:0;right:0;width:50%;display:none;touch-action:none}
+#game.mortar #aim{display:block}
+.slider{position:absolute;touch-action:none;color:#c3d3ec;font-size:14px}
+.track{position:absolute;border-radius:99px;background:#ffffff26}
+.knob{position:absolute;width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008;transform:translate(-50%,-50%)}
+.slider span{position:absolute;white-space:nowrap;pointer-events:none}
+#tilt{right:max(16px,env(safe-area-inset-right));top:14%;bottom:8%;width:84px}
+#tilt .track{left:50%;width:14px;margin-left:-7px;top:0;bottom:0}
+#tilt .knob{left:50%}
+#tilt span{left:50%;transform:translateX(-50%)}
+#turn{left:6%;right:124px;bottom:12%;height:84px}
+#turn .track{top:50%;height:14px;margin-top:-7px;left:0;right:0}
+#turn .knob{top:50%}
+#turn span{bottom:-6px;left:50%;transform:translateX(-50%)}
+#shop{position:absolute;inset:0;z-index:6;background:#14233ff5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+#shop h2{margin:0;font-size:22px}#coins{color:#ffd166}
+#items{display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
+#items button{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 18px;font-size:18px;text-align:left}
+#items button:disabled{background:#56637f;color:#c3d3ec}
+#items small{display:block;font-weight:500;font-size:13px}
 #net{position:absolute;z-index:9;left:0;right:0;bottom:0;background:#b3261e;padding:8px;text-align:center;font-size:15px;display:none}
 </style></head><body>
 <form id="join" class="screen on"><h1>Snowball Battle</h1>
@@ -40,7 +66,12 @@ button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
 <div id="game" class="screen"><div id="hud"><span id="hp"></span><span id="snow"></span></div>
 <div id="L" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Move</div></div>
 <div id="R" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Drag to aim, let go to throw</div></div>
+<div id="aim">
+<div id="turn" class="slider"><div class="track"></div><div class="knob"></div><span>Turn</span></div>
+<div id="tilt" class="slider"><div class="track"></div><div class="knob"></div><span style="top:-42px">Far</span><span style="bottom:-30px">Near</span></div></div>
 <div id="act"></div>
+<button id="fire" class="mbtn" type="button">Fire</button><button id="leave" class="mbtn" type="button">Leave mortar</button>
+<div id="shop"><h2>Shop · <span id="coins">0</span> coins</h2><div id="items"></div><button id="close" class="alt" type="button">Close shop</button></div>
 <div id="ko">You're a snowman!<br><span id="kot">Back in a moment</span></div></div>
 <div id="band"></div><div id="flash"></div><div id="net"></div>
 <!-- WebRTC copy of server/public/pad.html: make controller changes in both -->
@@ -55,7 +86,7 @@ if(!token){token=Math.random().toString(36).slice(2)+Date.now().toString(36);sto
 $('name').value=store.get('sb-name')||'';
 const inLink=new URLSearchParams(location.search).get('room');if(inLink){$('room').value=inLink;$('room').style.display='none'}
 const room=()=>$('room').value.trim().toUpperCase();
-let ws,joined=false,stop=false,phase='lobby',lastHp=3,lastSnow=0;
+let ws,joined=false,stop=false,phase='lobby',lastHp=3,lastSnow=0,mortar=false;
 function show(id){for(const s of ['join','lobby','game'])$(s).classList.toggle('on',s===id)}
 function net(t){$('net').textContent=t||'';$('net').style.display=t?'block':'none'}
 const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
@@ -87,6 +118,8 @@ function state(m){
     $('ko').style.display=m.ko?'flex':'none';
     $('kot').textContent=m.koTime>0?'Back in '+m.koTime+'s':'Back in a moment';
     lastSnow=m.snow||0;
+    setMortar(!!m.mortar&&!m.ko,m.load||0,m.loadMax||6,m.aimX||0,m.aimY||0);
+    setShop(!!m.shop&&!m.ko,m.coins||0,m.items||[]);
     const action=m.ko?'':(m.action||'');
     $('act').textContent=action;$('act').style.display=action?'flex':'none';
     if(!action)setBtn(false);
@@ -94,13 +127,50 @@ function state(m){
     if(m.ko&&lastHp>0)sticks[1].reset();
     lastHp=m.hp;
   }else{
-    lastHp=3;show('lobby');
+    lastHp=3;show('lobby');setMortar(false);setShop(false,0,[]);
     $('title').textContent=m.title||"You're in!";
     $('sub').textContent=m.sub||'Check the TV. Anyone can start when everybody has joined.';
     $('start').textContent=m.title?'Play again':'Start battle';
     $('team').style.display=m.title?'none':'';
   }
 }
+// Operating a mortar: the right pad sets direction and distance, plus Fire and Leave buttons.
+function setMortar(on,load,max,x,y){
+  const hint=$('R').querySelector('.hint');
+  if(on!==mortar){mortar=on;$('game').classList.toggle('mortar',on);sticks.forEach(s=>s.reset());
+    if(on){turn.set((x+1)/2);tilt.set(y);sentAim=aimNow()}
+    hint.style.display=''}
+  if(on){const ready=load>=max;$('fire').disabled=!ready;$('fire').textContent=ready?'Fire':'Snow '+load+'/'+max}
+}
+for(const id of ['fire','leave'])$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(!$(id).disabled){send({t:id});navigator.vibrate&&navigator.vibrate(30)}});
+// A slider moves by how far the finger moves, not to where it touches, so a touch never makes it jump.
+function slider(el,upright){
+  const knob=el.querySelector('.knob');let id=null,from,start;
+  const s={v:.5,set(v){s.v=Math.max(0,Math.min(1,v));knob.style[upright?'top':'left']=(upright?1-s.v:s.v)*100+'%'}};
+  const at=e=>upright?-e.clientY:e.clientX;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{el.setPointerCapture(id)}catch{}from=at(e);start=s.v});
+  el.addEventListener('pointermove',e=>{if(e.pointerId===id){const r=el.getBoundingClientRect();s.set(start+(at(e)-from)/(upright?r.height:r.width))}});
+  for(const n of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,e=>{if(e.pointerId===id)id=null});
+  s.set(.5);return s;
+}
+const turn=slider($('turn'),false),tilt=slider($('tilt'),true);
+let sentAim='';
+const aimNow=()=>JSON.stringify({t:'aim',x:Math.round((turn.v*2-1)*1000)/1000,y:Math.round(tilt.v*1000)/1000});
+// The shop's list. Unity says what is for sale and whether the team can pay; a tap asks to buy.
+let shop=false,sold='';
+function setShop(on,coins,items){
+  if(on!==shop){shop=on;$('shop').style.display=on?'flex':'none';sticks.forEach(s=>s.reset());sold=''}
+  if(!on)return;
+  $('coins').textContent=coins;
+  const now=JSON.stringify(items);if(now===sold)return;sold=now;
+  $('items').replaceChildren(...items.map((it,i)=>{
+    const b=document.createElement('button'),name=document.createElement('span'),note=document.createElement('small'),price=document.createElement('span');
+    b.type='button';b.disabled=!it.can;name.textContent=it.label;note.textContent=it.note;price.textContent=it.price+' coins';
+    name.append(note);b.append(name,price);
+    b.onclick=()=>{send({t:'buy',x:i});navigator.vibrate&&navigator.vibrate(30)};
+    return b}));
+}
+$('close').onclick=()=>send({t:'leave'});
 // Context button: sends down and up. Its label comes from Unity; an empty label hides it.
 let btnDown=false;
 function setBtn(d){if(d===btnDown)return;btnDown=d;$('act').classList.toggle('down',d);send({t:'btn',down:d})}
@@ -127,9 +197,10 @@ function stick(el,onEnd){
   return s;
 }
 const r2=n=>Math.round(n*100)/100;
-const sticks=[stick($('L')),stick($('R'),(x,y)=>{if(lastSnow<=0&&navigator.vibrate)navigator.vibrate(40);send({t:'throw',x:r2(x),y:r2(y)})})];
+const sticks=[stick($('L')),stick($('R'),(x,y)=>{if(mortar)return;if(lastSnow<=0&&navigator.vibrate)navigator.vibrate(40);send({t:'throw',x:r2(x),y:r2(y)})})];
 let last='';
 setInterval(()=>{if(!joined||phase!=='play')return;const[a,b]=sticks;
+  if(mortar){const s=aimNow();if(s!==sentAim&&ws&&ws.readyState===1){sentAim=s;ws.send(s)}}
   const m=JSON.stringify({t:'in',mx:r2(a.x),my:r2(a.y),ax:r2(b.x),ay:r2(b.y)});
   if(m!==last){last=m;if(ws&&ws.readyState===1)ws.send(m)}},33);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sticks.forEach(s=>s.reset());setBtn(false);send({t:'in',mx:0,my:0,ax:0,ay:0});last=''}});
