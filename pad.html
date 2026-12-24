@@ -32,32 +32,40 @@ button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
   background:var(--t);color:#fff;border:4px solid #ffffffaa;display:none;align-items:center;justify-content:center;font-size:20px;touch-action:none;box-shadow:0 4px 16px #0006}
 #act.down{transform:translateX(-50%) scale(.9);filter:brightness(1.25)}
 .mbtn{position:absolute;z-index:2;display:none;border-radius:50%;border:4px solid #ffffffaa;color:#fff;min-width:0;padding:0;box-shadow:0 4px 16px #0006;touch-action:none}
-#fire{left:calc(75% - 90px);top:22%;width:112px;height:112px;background:#d9480f;font-size:22px}
+#fire{left:calc(50% + 72px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 8px);width:112px;height:112px;background:#d9480f;font-size:22px}
 #fire:disabled{background:#56637f;font-size:17px;opacity:.85}
-#leave{left:50%;transform:translateX(-50%);top:max(48px,env(safe-area-inset-top));width:auto;height:auto;border-radius:12px;padding:12px 18px;background:#2a4068;font-size:16px}
+/* Same place and shape as the context button, which is what "Use mortar" was pressed on. */
+#leave{left:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));width:128px;height:128px;background:var(--t);font-size:20px}
+#drop{position:absolute;z-index:2;display:none;left:50%;transform:translateX(-50%);top:max(48px,env(safe-area-inset-top));min-width:0;padding:12px 18px;background:#2a4068;color:#fff;font-size:16px;border:4px solid #ffffffaa}
 #game.mortar .mbtn{display:block}
 #game.mortar #R .hint{display:none}
-#aim{position:absolute;z-index:1;top:10px;bottom:0;right:0;width:50%;display:none;touch-action:none}
+#aim{position:absolute;z-index:1;top:10px;bottom:0;right:env(safe-area-inset-right);width:calc(50% - env(safe-area-inset-right));display:none;touch-action:none}
 #game.mortar #aim{display:block}
-.slider{position:absolute;touch-action:none;color:#c3d3ec;font-size:14px}
+/* Each slider answers to a whole zone, not just its bar, so it can be found without looking. */
+.slider{position:absolute;touch-action:none;color:#c3d3ec;font-size:16px;background:#ffffff12;border:2px solid #ffffff22;border-radius:18px}
 .track{position:absolute;border-radius:99px;background:#ffffff26}
-.knob{position:absolute;width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008;transform:translate(-50%,-50%)}
-.slider span{position:absolute;white-space:nowrap;pointer-events:none}
-#tilt{right:max(16px,env(safe-area-inset-right));top:14%;bottom:8%;width:84px}
-#tilt .track{left:50%;width:14px;margin-left:-7px;top:0;bottom:0}
+.knob{position:absolute;width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008;transform:translate(-50%,-50%)}
+.slider span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+#tilt{right:4px;top:36px;bottom:4px;width:34%}
+#tilt .track{left:50%;width:28px;margin-left:-14px;top:62px;bottom:62px}
 #tilt .knob{left:50%}
-#tilt span{left:50%;transform:translateX(-50%)}
-#turn{left:6%;right:124px;bottom:12%;height:84px}
-#turn .track{top:50%;height:14px;margin-top:-7px;left:0;right:0}
+#turn{left:4px;right:calc(34% + 12px);top:36px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 144px)}
+#turn .track{top:44%;height:28px;margin-top:-14px;left:40px;right:40px}
 #turn .knob{top:50%}
-#turn span{bottom:-6px;left:50%;transform:translateX(-50%)}
+/* Held upright there is no room side by side: Turn goes under Far/Near, both above the buttons. */
+@media (orientation:portrait){#turn{right:4px;top:62%}#tilt{bottom:40%}}
 #shop{position:absolute;inset:0;z-index:6;background:#14233ff5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
 #shop h2{margin:0;font-size:22px}#coins{color:#ffd166}
 #items{display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
-#items button{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 18px;font-size:18px;text-align:left}
+#items button{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 18px;font-size:18px;text-align:left}
 #items button:disabled{background:#56637f;color:#c3d3ec}
 #items small{display:block;font-weight:500;font-size:13px}
 #net{position:absolute;z-index:9;left:0;right:0;bottom:0;background:#b3261e;padding:8px;text-align:center;font-size:15px;display:none}
+/* Zoom lock: no double tap or pinch anywhere. If the page is zoomed anyway, pinching is allowed again to get out. */
+html,body,body *{touch-action:none}
+html.zoomed,html.zoomed body,html.zoomed body *{touch-action:pinch-zoom}
+#zoomed{position:fixed;z-index:10;left:0;top:0;display:none;align-items:center;justify-content:center;text-align:center;background:#14233fee}
+html.zoomed #zoomed{display:flex}
 </style></head><body>
 <form id="join" class="screen on"><h1>Snowball Battle</h1>
 <input id="name" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Your name"><input id="room" maxlength="5" placeholder="Code on the TV" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button>Join</button></form>
@@ -67,13 +75,13 @@ button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
 <div id="L" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Move</div></div>
 <div id="R" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Drag to aim, let go to throw</div></div>
 <div id="aim">
-<div id="turn" class="slider"><div class="track"></div><div class="knob"></div><span>Turn</span></div>
-<div id="tilt" class="slider"><div class="track"></div><div class="knob"></div><span style="top:-42px">Far</span><span style="bottom:-30px">Near</span></div></div>
-<div id="act"></div>
+<div id="turn" class="slider"><div class="track"><div class="knob"></div></div><span style="bottom:8px">Turn</span></div>
+<div id="tilt" class="slider"><div class="track"><div class="knob"></div></div><span style="top:6px">Far</span><span style="bottom:6px">Near</span></div></div>
+<div id="act"></div><button id="drop" type="button">Drop bazooka</button>
 <button id="fire" class="mbtn" type="button">Fire</button><button id="leave" class="mbtn" type="button">Leave mortar</button>
 <div id="shop"><h2>Shop · <span id="coins">0</span> coins</h2><div id="items"></div><button id="close" class="alt" type="button">Close shop</button></div>
 <div id="ko">You're a snowman!<br><span id="kot">Back in a moment</span></div></div>
-<div id="band"></div><div id="flash"></div><div id="net"></div>
+<div id="band"></div><div id="flash"></div><div id="net"></div><div id="zoomed">Zoomed in.<br>Pinch to zoom out.</div>
 <!-- WebRTC copy of server/public/pad.html: make controller changes in both -->
 <script src="peerjs.min.js"></script><script src="config.js"></script><script src="net.js"></script>
 <script>
@@ -118,6 +126,7 @@ function state(m){
     $('ko').style.display=m.ko?'flex':'none';
     $('kot').textContent=m.koTime>0?'Back in '+m.koTime+'s':'Back in a moment';
     lastSnow=m.snow||0;
+    $('drop').style.display=m.bazooka&&!m.ko&&!m.mortar?'block':'none';
     setMortar(!!m.mortar&&!m.ko,m.load||0,m.loadMax||6,m.aimX||0,m.aimY||0);
     setShop(!!m.shop&&!m.ko,m.coins||0,m.items||[]);
     const action=m.ko?'':(m.action||'');
@@ -137,12 +146,13 @@ function state(m){
 // Operating a mortar: the right pad sets direction and distance, plus Fire and Leave buttons.
 function setMortar(on,load,max,x,y){
   const hint=$('R').querySelector('.hint');
-  if(on!==mortar){mortar=on;$('game').classList.toggle('mortar',on);sticks.forEach(s=>s.reset());
+  if(on!==mortar){mortar=on;$('game').classList.toggle('mortar',on);sticks[1].reset();   // not the move stick: it works in both layouts, so the drag carries over
     if(on){turn.set((x+1)/2);tilt.set(y);sentAim=aimNow()}
     hint.style.display=''}
   if(on){const ready=load>=max;$('fire').disabled=!ready;$('fire').textContent=ready?'Fire':'Snow '+load+'/'+max}
 }
 for(const id of ['fire','leave'])$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(!$(id).disabled){send({t:id});navigator.vibrate&&navigator.vibrate(30)}});
+$('drop').addEventListener('pointerdown',e=>{e.preventDefault();send({t:'drop'});navigator.vibrate&&navigator.vibrate(30)});
 // A slider moves by how far the finger moves, not to where it touches, so a touch never makes it jump.
 function slider(el,upright){
   const knob=el.querySelector('.knob');let id=null,from,start;
@@ -177,7 +187,7 @@ function setBtn(d){if(d===btnDown)return;btnDown=d;$('act').classList.toggle('do
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();try{$('act').setPointerCapture(e.pointerId)}catch{}setBtn(true)});
 for(const n of ['pointerup','pointercancel','lostpointercapture'])$('act').addEventListener(n,()=>setBtn(false));
 $('join').onsubmit=e=>{e.preventDefault();if(!room()){net('Type the code shown on the TV.');return}store.set('sb-name',$('name').value);$('name').blur();stop=false;net('Connecting...');
-  if(document.documentElement.requestFullscreen&&matchMedia('(pointer:coarse)').matches)document.documentElement.requestFullscreen().catch(()=>{});
+  goFullscreen();
   if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
   if(ws){const o=ws;ws=null;o.close()}connect()};
 $('start').onclick=()=>send({t:'start'});
@@ -197,7 +207,7 @@ function stick(el,onEnd){
   return s;
 }
 const r2=n=>Math.round(n*100)/100;
-const sticks=[stick($('L')),stick($('R'),(x,y)=>{if(mortar)return;if(lastSnow<=0&&navigator.vibrate)navigator.vibrate(40);send({t:'throw',x:r2(x),y:r2(y)})})];
+const sticks=[stick($('L')),stick($('R'),(x,y)=>{if(mortar)return;if(lastSnow<=0&&Math.hypot(x,y)>=.2&&navigator.vibrate)navigator.vibrate(40);send({t:'throw',x:r2(x),y:r2(y)})})];
 let last='';
 setInterval(()=>{if(!joined||phase!=='play')return;const[a,b]=sticks;
   if(mortar){const s=aimNow();if(s!==sentAim&&ws&&ws.readyState===1){sentAim=s;ws.send(s)}}
@@ -205,5 +215,26 @@ setInterval(()=>{if(!joined||phase!=='play')return;const[a,b]=sticks;
   if(m!==last){last=m;if(ws&&ws.readyState===1)ws.send(m)}},33);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sticks.forEach(s=>s.reset());setBtn(false);send({t:'in',mx:0,my:0,ax:0,ay:0});last=''}});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('touchmove',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()},{passive:false});
+// Fullscreen needs a tap, and phones drop it (back gesture, switching apps), so every tap asks again.
+// iPhone browsers have no fullscreen for pages: there the zoom lock has to do.
+function goFullscreen(){
+  const el=document.documentElement,ask=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!ask||document.fullscreenElement||document.webkitFullscreenElement||!matchMedia('(pointer:coarse)').matches)return;
+  try{const p=ask.call(el,{navigationUI:'hide'});p&&p.catch(()=>{})}catch{}
+}
+document.addEventListener('pointerup',()=>{if(joined)goFullscreen()},true);
+// The CSS above isn't enough on iPhones, which ignore it (and the viewport tag) for some gestures.
+let zoomed=false;
+const block=e=>{if(!zoomed&&e.cancelable)e.preventDefault()};
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.target.tagName!=='INPUT')block(e)},{passive:false});
+document.addEventListener('touchend',e=>{if(!e.target.closest('button,input'))block(e)},{passive:false});   // double tap
+for(const n of ['gesturestart','gesturechange','dblclick'])document.addEventListener(n,block,{passive:false});   // Safari pinch
+// Zoomed despite all that: let the player pinch back out, without leaving the game.
+function checkZoom(){
+  const v=window.visualViewport,now=v.scale>1.05,box=$('zoomed');
+  if(now!==zoomed){zoomed=now;document.documentElement.classList.toggle('zoomed',now);
+    if(now){sticks.forEach(s=>s.reset());setBtn(false)}}
+  if(now)Object.assign(box.style,{left:v.offsetLeft+'px',top:v.offsetTop+'px',width:v.width+'px',height:v.height+'px',fontSize:22/v.scale+'px'});
+}
+if(window.visualViewport){for(const n of ['resize','scroll'])visualViewport.addEventListener(n,checkZoom);checkZoom()}
 </script></body></html>
