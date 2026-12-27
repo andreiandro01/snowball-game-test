@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Snowball Battle</title>
+<title>Snow Forts</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 :root{--c:#5b7fb5;--t:#2a4068}
@@ -28,8 +28,8 @@ button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
 #ko{position:absolute;inset:0;z-index:3;background:#dcebffee;color:#14233f;display:none;align-items:center;justify-content:center;font-size:28px;pointer-events:none;padding:20px;text-align:center}
 #flash{position:absolute;inset:0;z-index:4;background:#fff;opacity:0;pointer-events:none}
 #band{position:absolute;z-index:5;top:0;left:0;right:0;height:10px;background:var(--t);pointer-events:none;display:none}
-#act{position:absolute;z-index:2;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:128px;height:128px;border-radius:50%;
-  background:var(--t);color:#fff;border:4px solid #ffffffaa;display:none;align-items:center;justify-content:center;font-size:20px;touch-action:none;box-shadow:0 4px 16px #0006}
+#act{position:absolute;z-index:2;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(166px,43vmin);height:min(166px,43vmin);border-radius:50%;
+  background:var(--t);color:#fff;border:4px solid #ffffffaa;display:none;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:700;touch-action:none;box-shadow:0 4px 16px #0006}
 #act.down{transform:translateX(-50%) scale(.9);filter:brightness(1.25)}
 .mbtn{position:absolute;z-index:2;display:none;border-radius:50%;border:4px solid #ffffffaa;color:#fff;min-width:0;padding:0;box-shadow:0 4px 16px #0006;touch-action:none}
 #fire{left:calc(50% + 72px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 8px);width:112px;height:112px;background:#d9480f;font-size:22px}
@@ -38,22 +38,7 @@ button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
 #leave{left:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));width:128px;height:128px;background:var(--t);font-size:20px}
 #drop{position:absolute;z-index:2;display:none;left:50%;transform:translateX(-50%);top:max(48px,env(safe-area-inset-top));min-width:0;padding:12px 18px;background:#2a4068;color:#fff;font-size:16px;border:4px solid #ffffffaa}
 #game.mortar .mbtn{display:block}
-#game.mortar #R .hint{display:none}
-#aim{position:absolute;z-index:1;top:10px;bottom:0;right:env(safe-area-inset-right);width:calc(50% - env(safe-area-inset-right));display:none;touch-action:none}
-#game.mortar #aim{display:block}
-/* Each slider answers to a whole zone, not just its bar, so it can be found without looking. */
-.slider{position:absolute;touch-action:none;color:#c3d3ec;font-size:16px;background:#ffffff12;border:2px solid #ffffff22;border-radius:18px}
-.track{position:absolute;border-radius:99px;background:#ffffff26}
-.knob{position:absolute;width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008;transform:translate(-50%,-50%)}
-.slider span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
-#tilt{right:4px;top:36px;bottom:4px;width:34%}
-#tilt .track{left:50%;width:28px;margin-left:-14px;top:62px;bottom:62px}
-#tilt .knob{left:50%}
-#turn{left:4px;right:calc(34% + 12px);top:36px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 144px)}
-#turn .track{top:44%;height:28px;margin-top:-14px;left:40px;right:40px}
-#turn .knob{top:50%}
-/* Held upright there is no room side by side: Turn goes under Far/Near, both above the buttons. */
-@media (orientation:portrait){#turn{right:4px;top:62%}#tilt{bottom:40%}}
+#game.mortar #R .hint{bottom:auto;top:38%}
 #shop{position:absolute;inset:0;z-index:6;background:#14233ff5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
 #shop h2{margin:0;font-size:22px}#coins{color:#ffd166}
 #items{display:flex;flex-direction:column;gap:10px;width:min(360px,90vw)}
@@ -67,16 +52,13 @@ html.zoomed,html.zoomed body,html.zoomed body *{touch-action:pinch-zoom}
 #zoomed{position:fixed;z-index:10;left:0;top:0;display:none;align-items:center;justify-content:center;text-align:center;background:#14233fee}
 html.zoomed #zoomed{display:flex}
 </style></head><body>
-<form id="join" class="screen on"><h1>Snowball Battle</h1>
+<form id="join" class="screen on"><h1>Snow Forts</h1>
 <input id="name" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Your name"><input id="room" maxlength="5" placeholder="Code on the TV" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button>Join</button></form>
 <div id="lobby" class="screen"><div id="who"></div><h1 id="title">You're in!</h1><p id="sub"></p>
 <button id="start">Start battle</button><button id="team" class="alt">Switch team</button><p id="diag"></p></div>
 <div id="game" class="screen"><div id="hud"><span id="hp"></span><span id="snow"></span></div>
 <div id="L" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Move</div></div>
 <div id="R" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Drag to aim, let go to throw</div></div>
-<div id="aim">
-<div id="turn" class="slider"><div class="track"><div class="knob"></div></div><span style="bottom:8px">Turn</span></div>
-<div id="tilt" class="slider"><div class="track"><div class="knob"></div></div><span style="top:6px">Far</span><span style="bottom:6px">Near</span></div></div>
 <div id="act"></div><button id="drop" type="button">Drop bazooka</button>
 <button id="fire" class="mbtn" type="button">Fire</button><button id="leave" class="mbtn" type="button">Leave mortar</button>
 <div id="shop"><h2>Shop · <span id="coins">0</span> coins</h2><div id="items"></div><button id="close" class="alt" type="button">Close shop</button></div>
@@ -127,7 +109,7 @@ function state(m){
     $('kot').textContent=m.koTime>0?'Back in '+m.koTime+'s':'Back in a moment';
     lastSnow=m.snow||0;
     $('drop').style.display=m.bazooka&&!m.ko&&!m.mortar?'block':'none';
-    setMortar(!!m.mortar&&!m.ko,m.load||0,m.loadMax||6,m.aimX||0,m.aimY||0);
+    setMortar(!!m.mortar&&!m.ko,!!m.loaded);
     setShop(!!m.shop&&!m.ko,m.coins||0,m.items||[]);
     const action=m.ko?'':(m.action||'');
     $('act').textContent=action;$('act').style.display=action?'flex':'none';
@@ -143,29 +125,15 @@ function state(m){
     $('team').style.display=m.title?'none':'';
   }
 }
-// Operating a mortar: the right pad sets direction and distance, plus Fire and Leave buttons.
-function setMortar(on,load,max,x,y){
+// Operating a mortar: the right pad turns it left or right, plus Fire and Leave buttons.
+function setMortar(on,loaded){
   const hint=$('R').querySelector('.hint');
   if(on!==mortar){mortar=on;$('game').classList.toggle('mortar',on);sticks[1].reset();   // not the move stick: it works in both layouts, so the drag carries over
-    if(on){turn.set((x+1)/2);tilt.set(y);sentAim=aimNow()}
-    hint.style.display=''}
-  if(on){const ready=load>=max;$('fire').disabled=!ready;$('fire').textContent=ready?'Fire':'Snow '+load+'/'+max}
+    hint.textContent=on?'Drag left or right to turn':'Drag to aim, let go to throw';hint.style.display=''}
+  if(on){$('fire').disabled=!loaded;$('fire').textContent=loaded?'Fire':'No big ball'}
 }
 for(const id of ['fire','leave'])$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(!$(id).disabled){send({t:id});navigator.vibrate&&navigator.vibrate(30)}});
 $('drop').addEventListener('pointerdown',e=>{e.preventDefault();send({t:'drop'});navigator.vibrate&&navigator.vibrate(30)});
-// A slider moves by how far the finger moves, not to where it touches, so a touch never makes it jump.
-function slider(el,upright){
-  const knob=el.querySelector('.knob');let id=null,from,start;
-  const s={v:.5,set(v){s.v=Math.max(0,Math.min(1,v));knob.style[upright?'top':'left']=(upright?1-s.v:s.v)*100+'%'}};
-  const at=e=>upright?-e.clientY:e.clientX;
-  el.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;try{el.setPointerCapture(id)}catch{}from=at(e);start=s.v});
-  el.addEventListener('pointermove',e=>{if(e.pointerId===id){const r=el.getBoundingClientRect();s.set(start+(at(e)-from)/(upright?r.height:r.width))}});
-  for(const n of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,e=>{if(e.pointerId===id)id=null});
-  s.set(.5);return s;
-}
-const turn=slider($('turn'),false),tilt=slider($('tilt'),true);
-let sentAim='';
-const aimNow=()=>JSON.stringify({t:'aim',x:Math.round((turn.v*2-1)*1000)/1000,y:Math.round(tilt.v*1000)/1000});
 // The shop's list. Unity says what is for sale and whether the team can pay; a tap asks to buy.
 let shop=false,sold='';
 function setShop(on,coins,items){
@@ -210,7 +178,6 @@ const r2=n=>Math.round(n*100)/100;
 const sticks=[stick($('L')),stick($('R'),(x,y)=>{if(mortar)return;if(lastSnow<=0&&Math.hypot(x,y)>=.2&&navigator.vibrate)navigator.vibrate(40);send({t:'throw',x:r2(x),y:r2(y)})})];
 let last='';
 setInterval(()=>{if(!joined||phase!=='play')return;const[a,b]=sticks;
-  if(mortar){const s=aimNow();if(s!==sentAim&&ws&&ws.readyState===1){sentAim=s;ws.send(s)}}
   const m=JSON.stringify({t:'in',mx:r2(a.x),my:r2(a.y),ax:r2(b.x),ay:r2(b.y)});
   if(m!==last){last=m;if(ws&&ws.readyState===1)ws.send(m)}},33);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){sticks.forEach(s=>s.reset());setBtn(false);send({t:'in',mx:0,my:0,ax:0,ay:0});last=''}});
