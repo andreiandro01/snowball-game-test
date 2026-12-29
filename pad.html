@@ -121,7 +121,7 @@ function state(m){
     lastHp=3;show('lobby');setMortar(false);setShop(false,0,[]);
     $('title').textContent=m.title||"You're in!";
     $('sub').textContent=m.sub||'Check the TV. Anyone can start when everybody has joined.';
-    $('start').textContent=m.title?'Play again':'Start battle';
+    $('start').style.display=m.title?'none':'';   // no restart once a match is won: the TV has its ending
     $('team').style.display=m.title?'none':'';
   }
 }
