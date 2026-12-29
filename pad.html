@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Snow Forts</title>
+<title>Snowman Down!</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 :root{--c:#5b7fb5;--t:#2a4068}
@@ -14,6 +14,7 @@ input{-webkit-user-select:text;user-select:text;font:600 22px system-ui;padding:
 button{font:700 20px system-ui;padding:16px 28px;min-width:200px;border:0;border-radius:12px;background:#fff;color:#14233f}
 button:active{transform:scale(.97)}
 button.alt{background:#2a4068;color:#fff;font-size:16px;padding:12px 20px}
+#diag{font-size:14px;min-height:1.4em}
 #who{padding:8px 20px;border-radius:99px;background:var(--c);color:#14233f}
 #game{touch-action:none;display:none;background:var(--c)}
 #game.on{display:block;padding:0}
@@ -51,10 +52,10 @@ html.zoomed,html.zoomed body,html.zoomed body *{touch-action:pinch-zoom}
 #zoomed{position:fixed;z-index:10;left:0;top:0;display:none;align-items:center;justify-content:center;text-align:center;background:#14233fee}
 html.zoomed #zoomed{display:flex}
 </style></head><body>
-<form id="join" class="screen on"><h1>Snow Forts</h1>
-<input id="name" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Your name"><button>Join</button></form>
+<form id="join" class="screen on"><h1>Snowman Down!</h1>
+<input id="name" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Your name"><input id="room" maxlength="5" placeholder="Code on the TV" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button>Join</button></form>
 <div id="lobby" class="screen"><div id="who"></div><h1 id="title">You're in!</h1><p id="sub"></p>
-<button id="start">Start battle</button><button id="team" class="alt">Switch team</button></div>
+<button id="start">Start battle</button><button id="team" class="alt">Switch team</button><p id="diag"></p></div>
 <div id="game" class="screen"><div id="hud"><span id="hp"></span><span id="snow"></span></div>
 <div id="L" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Move</div></div>
 <div id="R" class="half"><div class="base"></div><div class="nub"></div><div class="hint">Drag to aim, let go to throw</div></div>
@@ -63,6 +64,8 @@ html.zoomed #zoomed{display:flex}
 <div id="shop"><h2>Shop · <span id="coins">0</span> coins</h2><div id="items"></div><button id="close" class="alt" type="button">Close shop</button></div>
 <div id="ko">You're a snowman!<br><span id="kot">Back in a moment</span></div></div>
 <div id="band"></div><div id="flash"></div><div id="net"></div><div id="zoomed">Zoomed in.<br>Pinch to zoom out.</div>
+<!-- WebRTC copy of server/public/pad.html: make controller changes in both -->
+<script src="peerjs.min.js"></script><script src="config.js"></script><script src="net.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const COLORS=['#ff6b6b','#4dd4ac','#ffd166','#c792ff','#ff9f45','#6ec6ff','#ff8fd0','#b5e655'];
@@ -71,15 +74,20 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return mem[k]}},set
 let token=store.get('sb-token');
 if(!token){token=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set('sb-token',token)}
 $('name').value=store.get('sb-name')||'';
+const inLink=new URLSearchParams(location.search).get('room');if(inLink){$('room').value=inLink;$('room').style.display='none'}
+const room=()=>$('room').value.trim().toUpperCase();
 let ws,joined=false,stop=false,phase='lobby',lastHp=3,lastSnow=0,mortar=false;
 function show(id){for(const s of ['join','lobby','game'])$(s).classList.toggle('on',s===id)}
 function net(t){$('net').textContent=t||'';$('net').style.display=t?'block':'none'}
 const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
 function connect(){
-  const s=ws=new WebSocket((location.protocol==='https:'?'wss':'ws')+'://'+location.host+'/ws?role=pad');
+  const s=ws=new PhoneSocket(room());s.onstats=t=>$('diag').textContent=t;
   s.onopen=()=>s.send(JSON.stringify({t:'join',token,name:$('name').value}));
   s.onmessage=e=>{if(s===ws)handle(JSON.parse(e.data))};
-  s.onclose=()=>{if(s!==ws||stop)return;net('Reconnecting...');setTimeout(connect,1000)};
+  s.onclose=()=>{if(s!==ws||stop)return;joined=false;$('diag').textContent='';net(s.reason||'Reconnecting...');
+    // A wrong or old code: show the box again so it can be typed
+    if(s.reason.startsWith('No game found'))$('room').style.display='';
+    setTimeout(()=>{if(s===ws&&!stop)connect()},1500)};
 }
 function handle(m){
   if(m.t==='joined'){joined=true;net(m.tv?'':'Waiting for the TV screen...');
@@ -146,7 +154,7 @@ let btnDown=false,gun=false;
 function setBtn(d){if(d===btnDown)return;btnDown=d;$('act').classList.toggle('down',d);send({t:'btn',down:d})}
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();try{$('act').setPointerCapture(e.pointerId)}catch{}setBtn(true)});
 for(const n of ['pointerup','pointercancel','lostpointercapture'])$('act').addEventListener(n,()=>setBtn(false));
-$('join').onsubmit=e=>{e.preventDefault();store.set('sb-name',$('name').value);$('name').blur();stop=false;net('Connecting...');
+$('join').onsubmit=e=>{e.preventDefault();if(!room()){net('Type the code shown on the TV.');return}store.set('sb-name',$('name').value);$('name').blur();stop=false;net('Connecting...');
   goFullscreen();
   if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
   if(ws){const o=ws;ws=null;o.close()}connect()};
